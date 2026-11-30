@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-taskd-blue: #0091EA;
+  --color-taskd-blue-dark: #0077C2;
+  --color-taskd-blue-soft: #E6F4FD;
+  --color-taskd-navy: #030A1C;
+  --color-taskd-bg: #F8FAFC;
+  --color-taskd-text: #1E293B;
+  --color-taskd-muted: #64748B;
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #1E293B;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
