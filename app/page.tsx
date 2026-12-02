@@ -9,7 +9,7 @@ export default function HomePage() {
       <PublicNavbar />
 
       <main className="flex-1">
-        {/* Hero Section (o.jpeg) */}
+        {/* Hero Section (index.jpg) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
           <div className="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[430px] flex items-center">
             <img

@@ -92,7 +92,7 @@ export default function CreateOfferPage() {
 
           <div className="flex justify-center">
             <img
-              src="/images/3d-desk-offer.png"
+              src="/images/3d-desk-offer.jpg"
               alt="Illustration création d'offre"
               className="w-full max-w-md h-auto object-contain"
             />
