@@ -1,35 +1,66 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Search, Wallet, Calendar, User } from 'lucide-react';
 import { AppNavbar } from '@/components/AppNavbar';
 import { Footer } from '@/components/Footer';
-import { MOCK_OFFERS } from '@/lib/mock-data';
-
-const FILTER_TAGS = [
-  'Tout',
-  'Web Design',
-  'Java',
-  'Marketing',
-  'DevOps',
-  'Developpement mobile',
-  'Intelligence artificielle',
-  'Datascience',
-];
+import { Empty, ErrorBox, Loading } from '@/components/StateMessage';
+import { api } from '@/lib/api';
+import { fmtAmount, fmtDate, thumbFor } from '@/lib/format';
+import type { MarketOffer, Paginated, SkillDto } from '@/lib/types';
 
 export default function BrowseTasksPage() {
-  const [search, setSearch] = useState('');
-  const [selectedTag, setSelectedTag] = useState('Tout');
+  const [search, setSearch] = useState(''); // texte tapé
+  const [query, setQuery] = useState(''); // texte envoyé au back (après délai)
+  const [skills, setSkills] = useState<SkillDto[]>([]); // filtres compétences
+  const [skillId, setSkillId] = useState<number | null>(null); // null = "Tout"
+  const [page, setPage] = useState(1);
+  const [offers, setOffers] = useState<MarketOffer[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const filtered = MOCK_OFFERS.filter((offer) => {
-    const matchesSearch =
-      offer.title.toLowerCase().includes(search.toLowerCase()) ||
-      offer.description.toLowerCase().includes(search.toLowerCase());
-    const matchesTag =
-      selectedTag === 'Tout' || offer.skills.includes(selectedTag);
-    return matchesSearch && matchesTag;
-  });
+  // Liste des compétences (une seule fois)
+  useEffect(() => {
+    api<SkillDto[]>('/skills').then(setSkills).catch(() => {});
+  }, []);
+
+  // Recherche : on attend 400 ms après la dernière frappe avant d'appeler le back
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // Chargement des offres quand le filtre ou la page change
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    const params = new URLSearchParams({ page: String(page) });
+    if (query) params.set('q', query);
+    if (skillId) params.set('skillId', String(skillId));
+    api<Paginated<MarketOffer>>(`/marketplace/offers?${params}`)
+      .then((r) => {
+        if (!alive) return;
+        // "Voir plus" : à partir de la page 2 on ajoute à la liste existante
+        setOffers((prev) => (page === 1 ? r.data : [...prev, ...r.data]));
+        setTotalPages(r.meta.totalPages);
+        setError('');
+      })
+      .catch((e) => alive && setError(e.message))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [query, skillId, page]);
+
+  const pickSkill = (id: number | null) => {
+    setSkillId(id);
+    setPage(1);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
@@ -52,42 +83,40 @@ export default function BrowseTasksPage() {
           />
         </div>
 
-        {/* Filtres compétences */}
+        {/* Filtres compétences (viennent du back) */}
         <div className="mt-5 flex flex-wrap gap-2">
-          {FILTER_TAGS.map((tag) => (
+          {[{ id: null, name: 'Tout' }, ...skills].map((s) => (
             <button
-              key={tag}
+              key={s.name}
               type="button"
-              onClick={() => setSelectedTag(tag)}
+              onClick={() => pickSkill(s.id)}
               className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                selectedTag === tag
-                  ? 'bg-slate-200 text-slate-900'
-                  : 'bg-white text-slate-600 hover:bg-slate-100'
+                skillId === s.id ? 'bg-slate-200 text-slate-900' : 'bg-white text-slate-600 hover:bg-slate-100'
               }`}
             >
-              {tag}
+              {s.name}
             </button>
           ))}
         </div>
 
+        <ErrorBox message={error} />
+
         {/* Cartes d'offres */}
         <div className="mt-8 space-y-5">
-          {filtered.map((offer) => (
+          {offers.map((offer) => (
             <div
               key={offer.id}
               className="bg-white rounded-2xl p-6 shadow-xs border border-slate-100 flex flex-col md:flex-row justify-between gap-6"
             >
               <div className="flex items-start gap-4 flex-1">
                 <img
-                  src={offer.thumbnail}
-                  alt={offer.title}
+                  src={thumbFor(offer.id)}
+                  alt={offer.name}
                   className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
                 />
                 <div className="space-y-3">
-                  <h2 className="text-base font-extrabold text-slate-900">{offer.title}</h2>
-                  <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
-                    {offer.description}
-                  </p>
+                  <h2 className="text-base font-extrabold text-slate-900">{offer.name}</h2>
+                  <p className="text-xs text-slate-500 leading-relaxed max-w-xl">{offer.description}</p>
 
                   <div className="flex flex-wrap gap-2">
                     {offer.skills.map((skill) => (
@@ -108,7 +137,7 @@ export default function BrowseTasksPage() {
                       Voir plus
                     </Link>
                     <Link
-                      href={`/tasks/${offer.id}?apply=1`}
+                      href={`/tasks/${offer.id}`}
                       className="px-9 py-2 rounded-lg bg-[#0091EA] hover:bg-[#0077C2] text-white text-xs font-semibold transition-colors"
                     >
                       Postuler
@@ -121,18 +150,16 @@ export default function BrowseTasksPage() {
                 <div className="flex items-center md:justify-end gap-1.5 text-xs font-extrabold text-slate-900">
                   <Wallet className="w-4 h-4 text-slate-500" />
                   <span>
-                    {offer.currency} {offer.budgetMin} - {offer.budgetMax}
+                    {offer.currency} {fmtAmount(offer.minBudget)} - {fmtAmount(offer.maxBudget)}
                   </span>
                 </div>
-
                 <div>
                   <p className="flex items-center md:justify-end gap-1 text-[11px] text-slate-400">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Deadline de tâche</span>
                   </p>
-                  <p className="text-xs font-bold text-slate-800">{offer.deadline}</p>
+                  <p className="text-xs font-bold text-slate-800">{fmtDate(offer.deadline)}</p>
                 </div>
-
                 <div>
                   <p className="flex items-center md:justify-end gap-1 text-[11px] text-slate-400">
                     <User className="w-3.5 h-3.5" />
@@ -145,14 +172,21 @@ export default function BrowseTasksPage() {
           ))}
         </div>
 
-        <div className="text-center mt-8">
-          <button
-            type="button"
-            className="text-xs font-bold text-slate-800 underline hover:text-[#0091EA] cursor-pointer"
-          >
-            Voir plus ...
-          </button>
-        </div>
+        {loading && <Loading />}
+        {!loading && !error && offers.length === 0 && <Empty text="Aucune offre ne correspond à votre recherche." />}
+
+        {/* Pagination : on charge la page suivante */}
+        {!loading && page < totalPages && (
+          <div className="text-center mt-8">
+            <button
+              type="button"
+              onClick={() => setPage((p) => p + 1)}
+              className="text-xs font-bold text-slate-800 underline hover:text-[#0091EA] cursor-pointer"
+            >
+              Voir plus ...
+            </button>
+          </div>
+        )}
       </main>
 
       <Footer />

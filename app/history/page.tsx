@@ -1,19 +1,42 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { AppNavbar } from '@/components/AppNavbar';
 import { Footer } from '@/components/Footer';
-import { MOCK_PAYMENTS } from '@/lib/mock-data';
+import { Empty, ErrorBox, Loading } from '@/components/StateMessage';
+import { api } from '@/lib/api';
+import { fmtAmount, fmtDate, PAYMENT_STATUS } from '@/lib/format';
+import type { Paginated, PaymentRow } from '@/lib/types';
 
 export default function HistoryPage() {
+  const [rows, setRows] = useState<PaymentRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    api<Paginated<PaymentRow>>(`/payments/mine?page=${page}`)
+      .then((r) => {
+        setRows((prev) => (page === 1 ? r.data : [...prev, ...r.data]));
+        setTotalPages(r.meta.totalPages);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [page]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
-      <AppNavbar mode="delegator" />
+      <AppNavbar />
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-          Historiques & Paiements
-        </h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Historiques & Paiements</h1>
         <p className="text-sm text-slate-500 mt-1">
           Consultez l&apos;historique de vos transactions en XOF et le statut des paiements séquestrés.
         </p>
+
+        <ErrorBox message={error} />
 
         <div className="mt-8 bg-white rounded-2xl shadow-xs border border-slate-100 overflow-hidden">
           <div className="overflow-x-auto">
@@ -22,29 +45,25 @@ export default function HistoryPage() {
                 <tr className="border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400">
                   <th className="py-4 px-6">Référence</th>
                   <th className="py-4 px-6">Prestation</th>
-                  <th className="py-4 px-6">Collaborateur</th>
+                  <th className="py-4 px-6">Interlocuteur</th>
                   <th className="py-4 px-6">Date</th>
                   <th className="py-4 px-6">Montant</th>
                   <th className="py-4 px-6">Statut</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {MOCK_PAYMENTS.map((pay) => (
+                {rows.map((pay) => (
                   <tr key={pay.id} className="hover:bg-slate-50/70">
                     <td className="py-4 px-6 font-bold text-slate-800">{pay.reference}</td>
                     <td className="py-4 px-6 text-slate-700">{pay.label}</td>
                     <td className="py-4 px-6 text-slate-600">{pay.counterpart}</td>
-                    <td className="py-4 px-6 text-slate-500">{pay.date}</td>
-                    <td className="py-4 px-6 font-extrabold text-slate-900">XOF {pay.amount}</td>
+                    <td className="py-4 px-6 text-slate-500">{fmtDate(pay.date)}</td>
+                    <td className="py-4 px-6 font-extrabold text-slate-900">
+                      {pay.direction === 'IN' ? '+' : '-'} {pay.currency} {fmtAmount(pay.amount)}
+                    </td>
                     <td className="py-4 px-6">
-                      <span
-                        className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
-                          pay.status === 'Payé'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {pay.status}
+                      <span className={`px-3 py-1 rounded-full text-[11px] font-semibold ${pay.status === 'PAID' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                        {PAYMENT_STATUS[pay.status] ?? pay.status}
                       </span>
                     </td>
                   </tr>
@@ -52,7 +71,17 @@ export default function HistoryPage() {
               </tbody>
             </table>
           </div>
+          {loading && <Loading />}
+          {!loading && rows.length === 0 && <Empty text="Aucune transaction pour le moment." />}
         </div>
+
+        {!loading && page < totalPages && (
+          <div className="text-center mt-8">
+            <button type="button" onClick={() => setPage((p) => p + 1)} className="text-xs font-bold text-slate-800 underline hover:text-[#0091EA] cursor-pointer">
+              Voir plus ...
+            </button>
+          </div>
+        )}
       </main>
 
       <Footer />

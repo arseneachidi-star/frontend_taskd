@@ -1,63 +1,82 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppNavbar } from '@/components/AppNavbar';
 import { Footer } from '@/components/Footer';
-import { SAMPLE_QUIZ_QUESTIONS } from '@/lib/mock-data';
+import { ErrorBox, Loading } from '@/components/StateMessage';
+import { api, json } from '@/lib/api';
+import type { QuizDto } from '@/lib/types';
 
-export default function QuizAttemptPage() {
+// Ici "id" = identifiant de la TÂCHE qui possède le quiz
+export default function QuizAttemptPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
+  const [quiz, setQuiz] = useState<QuizDto | null>(null);
+  const [error, setError] = useState('');
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<number | null>(null); // option cochée
   const [secondsLeft, setSecondsLeft] = useState(15);
+  // Réponses données : questionId -> optionId (useRef : toujours à jour dans le minuteur)
+  const answers = useRef<Record<number, number>>({});
+  const submitting = useRef(false);
 
-  const totalQuestions = SAMPLE_QUIZ_QUESTIONS.length;
-  const currentQuestion = SAMPLE_QUIZ_QUESTIONS[currentIdx];
-
+  // Chargement du quiz (le back ne renvoie pas les bonnes réponses)
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          if (currentIdx < totalQuestions - 1) {
-            setCurrentIdx((idx) => idx + 1);
-            setSelectedOptionId(null);
-            return 15;
-          } else {
-            router.push('/quiz/q-1/result?score=65');
-            return 0;
-          }
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [currentIdx, totalQuestions, router]);
+    api<QuizDto>(`/tasks/${id}/quiz`)
+      .then((q) => {
+        setQuiz(q);
+        setSecondsLeft(q.questions[0]?.duration ?? 15);
+      })
+      .catch((e) => setError(e.message));
+  }, [id]);
 
-  const handleNext = () => {
-    const updatedAnswers = selectedOptionId
-      ? { ...answers, [currentQuestion.id]: selectedOptionId }
-      : answers;
-    setAnswers(updatedAnswers);
+  const total = quiz?.questions.length ?? 0;
+  const question = quiz?.questions[currentIdx];
 
-    if (currentIdx < totalQuestions - 1) {
-      setCurrentIdx(currentIdx + 1);
-      setSelectedOptionId(null);
-      setSecondsLeft(15);
-    } else {
-      let correctCount = 0;
-      SAMPLE_QUIZ_QUESTIONS.forEach((q) => {
-        const chosen = updatedAnswers[q.id];
-        const right = q.options.find((o) => o.isCorrect);
-        if (chosen && right && chosen === right.id) {
-          correctCount += 1;
-        }
-      });
-      const score = Math.max(65, Math.round((correctCount / totalQuestions) * 100));
-      router.push(`/quiz/q-1/result?score=${score}`);
+  // Envoi des réponses puis page de résultat
+  const finish = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      const body = { answers: Object.entries(answers.current).map(([q, o]) => ({ questionId: Number(q), optionId: o })) };
+      const r = await api<{ score: number; correct: number; total: number }>(`/tasks/${id}/quiz/submit`, json('POST', body));
+      router.push(`/quiz/${id}/result?score=${r.score}&correct=${r.correct}&total=${r.total}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur');
+      submitting.current = false;
     }
   };
+
+  // Passage à la question suivante (ou fin) en enregistrant la réponse cochée
+  const next = (chosen: number | null) => {
+    if (!quiz || !question) return;
+    if (chosen !== null) answers.current[question.id] = chosen;
+    if (currentIdx < total - 1) {
+      const n = currentIdx + 1;
+      setCurrentIdx(n);
+      setSelected(null);
+      setSecondsLeft(quiz.questions[n].duration);
+    } else {
+      finish();
+    }
+  };
+
+  // Minuteur : à 0, on passe automatiquement à la suite
+  useEffect(() => {
+    if (!quiz || quiz.alreadyAttempted || submitting.current) return;
+    if (secondsLeft <= 0) {
+      next(selected);
+      return;
+    }
+    const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, quiz]);
+
+  if (error && !quiz) return <div className="p-8"><ErrorBox message={error} /></div>;
+  if (!quiz) return <Loading />;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
@@ -65,65 +84,73 @@ export default function QuizAttemptPage() {
 
       <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14">
         <div className="bg-white rounded-2xl shadow-xs border border-slate-100 p-8 sm:p-12">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-normal text-slate-800">
-              Quiz <strong className="font-extrabold">{currentIdx + 1}/{totalQuestions}</strong>
-            </h1>
-
-            {/* Minuteur circulaire */}
-            <div className="w-10 h-10 rounded-full border-2 border-[#0091EA] flex items-center justify-center text-xs font-extrabold text-slate-800">
-              {secondsLeft}
+          {/* Un seul essai par candidat */}
+          {quiz.alreadyAttempted ? (
+            <div className="text-center space-y-4">
+              <h1 className="text-xl font-extrabold text-slate-900">Vous avez déjà passé ce quiz</h1>
+              <p className="text-sm text-slate-600">Votre score : <strong>{quiz.myScore}%</strong></p>
+              <Link href="/tasks" className="inline-block px-10 py-3 rounded-lg bg-[#0091EA] text-white text-xs font-semibold">
+                Retour aux offres
+              </Link>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <h1 className="text-xl font-normal text-slate-800">
+                  Quiz <strong className="font-extrabold">{currentIdx + 1}/{total}</strong>
+                </h1>
+                {/* Minuteur */}
+                <div className="w-10 h-10 rounded-full border-2 border-[#0091EA] flex items-center justify-center text-xs font-extrabold text-slate-800">
+                  {secondsLeft}
+                </div>
+              </div>
 
-          <div className="mt-8 max-w-xl mx-auto">
-            <p className="text-sm font-medium text-slate-800 leading-relaxed">
-              {currentQuestion.question}
-            </p>
+              <div className="mt-8 max-w-xl mx-auto">
+                <p className="text-sm font-medium text-slate-800 leading-relaxed">{question?.statement}</p>
 
-            <div className="mt-6 space-y-3.5">
-              {currentQuestion.options.map((option) => {
-                const isSelected = selectedOptionId === option.id;
-                return (
+                <div className="mt-6 space-y-3.5">
+                  {question?.options.map((option) => {
+                    const isSelected = selected === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSelected(option.id)}
+                        className="w-full flex items-center gap-3 text-left cursor-pointer group"
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-md flex items-center justify-center text-xs transition-colors shrink-0 ${
+                            isSelected ? 'bg-[#0091EA] text-white' : 'bg-slate-100 text-transparent group-hover:bg-slate-200'
+                          }`}
+                        >
+                          ✓
+                        </span>
+                        <div
+                          className={`flex-1 px-4 py-3 rounded-lg border text-xs font-medium transition-colors ${
+                            isSelected ? 'border-[#0091EA] bg-[#E6F4FD]/30 text-slate-900' : 'border-slate-200 bg-white text-slate-700'
+                          }`}
+                        >
+                          {option.title}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <ErrorBox message={error} />
+
+                <div className="mt-8">
                   <button
-                    key={option.id}
                     type="button"
-                    onClick={() => setSelectedOptionId(option.id)}
-                    className="w-full flex items-center gap-3 text-left cursor-pointer group"
+                    onClick={() => next(selected)}
+                    className="px-14 py-3 rounded-lg bg-[#0091EA] hover:bg-[#0077C2] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <span
-                      className={`w-6 h-6 rounded-md flex items-center justify-center text-xs transition-colors shrink-0 ${
-                        isSelected
-                          ? 'bg-[#0091EA] text-white'
-                          : 'bg-slate-100 text-transparent group-hover:bg-slate-200'
-                      }`}
-                    >
-                      ✓
-                    </span>
-                    <div
-                      className={`flex-1 px-4 py-3 rounded-lg border text-xs font-medium transition-colors ${
-                        isSelected
-                          ? 'border-[#0091EA] bg-[#E6F4FD]/30 text-slate-900'
-                          : 'border-slate-200 bg-white text-slate-700'
-                      }`}
-                    >
-                      {option.label}
-                    </div>
+                    {currentIdx === total - 1 ? 'Terminer' : 'Suivant'}
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-8">
-              <button
-                type="button"
-                onClick={handleNext}
-                className="px-14 py-3 rounded-lg bg-[#0091EA] hover:bg-[#0077C2] text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                {currentIdx === totalQuestions - 1 ? 'Terminer' : 'Suivant'}
-              </button>
-            </div>
-          </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </main>
 
