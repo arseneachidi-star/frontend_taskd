@@ -2,24 +2,42 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PublicNavbar } from '@/components/PublicNavbar';
+import { AppNavbar } from '@/components/AppNavbar';
+import { ErrorBox } from '@/components/StateMessage';
+import { api, json } from '@/lib/api';
 import { Footer } from '@/components/Footer';
 
 export default function CreateOfferPage() {
   const router = useRouter();
-  const [title, setTitle] = useState('Conception de site Web');
-  const [currency, setCurrency] = useState<'XOF' | 'EUR'>('XOF');
-  const [budgetMin, setBudgetMin] = useState('30000');
-  const [budgetMax, setBudgetMax] = useState('60000');
+  const [title, setTitle] = useState('');
+  const [budgetMin, setBudgetMin] = useState('');
+  const [budgetMax, setBudgetMax] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleContinue = (e: React.FormEvent) => {
+  // Création de l'offre (brouillon) puis passage à l'ajout de tâches
+  const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push('/offers/offer-1/tasks/new');
+    const min = Number(budgetMin);
+    const max = Number(budgetMax);
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < min) {
+      setError('Le budget maximum doit être supérieur ou égal au budget minimum.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const offer = await api<{ id: number }>('/offers', json('POST', { name: title, minBudget: min, maxBudget: max }));
+      router.push(`/offers/${offer.id}/tasks/new`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur');
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
-      <PublicNavbar />
+      <AppNavbar mode="delegator" />
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14">
         <div className="text-center max-w-lg mx-auto mb-12">
@@ -52,16 +70,10 @@ export default function CreateOfferPage() {
               </label>
               <div className="space-y-3">
                 <div className="flex gap-2">
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value as 'XOF' | 'EUR')}
-                    className="px-3.5 py-3 rounded-lg bg-[#334155] text-white text-xs font-bold"
-                  >
-                    <option value="XOF">XOF</option>
-                    <option value="EUR">EUR</option>
-                  </select>
+                  <span className="px-3.5 py-3 rounded-lg bg-[#334155] text-white text-xs font-bold">XOF</span>
                   <input
                     type="number"
+                    required
                     value={budgetMin}
                     onChange={(e) => setBudgetMin(e.target.value)}
                     placeholder="Budget minimum"
@@ -71,6 +83,7 @@ export default function CreateOfferPage() {
                 <div className="pl-20">
                   <input
                     type="number"
+                    required
                     value={budgetMax}
                     onChange={(e) => setBudgetMax(e.target.value)}
                     placeholder="Budget maximum"
@@ -80,12 +93,15 @@ export default function CreateOfferPage() {
               </div>
             </div>
 
+            <ErrorBox message={error} />
+
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-7 py-3 rounded-lg bg-[#0091EA] hover:bg-[#0077C2] text-white text-sm font-semibold transition-colors cursor-pointer"
+                disabled={loading}
+                className="px-7 py-3 rounded-lg bg-[#0091EA] hover:bg-[#0077C2] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
-                Ajouter une tâche
+                {loading ? 'Création…' : 'Ajouter une tâche'}
               </button>
             </div>
           </form>
