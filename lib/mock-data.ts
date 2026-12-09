@@ -1,4 +1,7 @@
-import { OfferItem, CandidateProfile, QuizQuestion, TaskTrackingItem, PaymentHistoryItem } from './types';
+// Les anciennes données fictives sont conservées temporairement.
+// Elles ne dépendent plus des types de l'API.
+
+//import { OfferItem, CandidateProfile, QuizQuestion, TaskTrackingItem, PaymentHistoryItem } from './types';
 
 export const DEFAULT_REVIEWS = [
   {
@@ -39,7 +42,8 @@ export const DEFAULT_REVIEWS = [
   },
 ];
 
-export const MOCK_CANDIDATES: CandidateProfile[] = [
+// ablation de CandidateProfle
+export const MOCK_CANDIDATES = [
   {
     id: 'cand-1',
     fullName: 'HESSANON Jim',
@@ -161,7 +165,7 @@ export const MOCK_CANDIDATES: CandidateProfile[] = [
   },
 ];
 
-export const SAMPLE_QUIZ_QUESTIONS: QuizQuestion[] = [
+export const SAMPLE_QUIZ_QUESTIONS = [
   {
     id: 'q-1',
     question: 'Quel est le terme de réseautage utilisé à la fois pour désigner les répéteurs multiports et un dispositif au centre d’un réseau à topologie en étoile ?',
@@ -209,7 +213,7 @@ export const SAMPLE_QUIZ_QUESTIONS: QuizQuestion[] = [
   },
 ];
 
-export const MOCK_OFFERS: OfferItem[] = [
+export const MOCK_OFFERS = [
   {
     id: 'offer-1',
     title: 'Conception de site web',
@@ -332,7 +336,7 @@ export const MOCK_OFFERS: OfferItem[] = [
   },
 ];
 
-export const MOCK_TRACKING: TaskTrackingItem[] = [
+export const MOCK_TRACKING = [
   {
     id: 'trk-1',
     taskTitle: 'Back-End Developer',
@@ -365,7 +369,7 @@ export const MOCK_TRACKING: TaskTrackingItem[] = [
   },
 ];
 
-export const MOCK_PAYMENTS: PaymentHistoryItem[] = [
+export const MOCK_PAYMENTS = [
   {
     id: 'pay-1',
     reference: 'TX-2026-8841',
