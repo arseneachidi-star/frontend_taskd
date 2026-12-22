@@ -1,0 +1,21 @@
+services:
+  app:
+    image: "${IMAGE_TAG:?IMAGE_TAG is set by the pipeline}"
+    ports:
+      - "${HOST_PORT:?HOST_PORT is set by the pipeline}:${APP_PORT:-3000}"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "${APP_PORT:-3000}"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O-
+        - "http://127.0.0.1:${APP_PORT:-3000}${HEALTH_PATH:-/api/health}"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped

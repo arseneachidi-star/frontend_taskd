@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -35,7 +37,13 @@ export default function TaskOfferDetailPage({ params }: { params: Promise<{ id: 
     api<PublicOfferDetail>(`/marketplace/offers/${id}`)
       .then((o) => {
         setOffer(o);
-        api<ReviewsResponse>(`/users/${o.delegator.id}/reviews`).then(setReviews).catch(() => {});
+
+        // Si l'offre n'existe pas, on ne charge pas les avis.
+        if (!o) return;
+
+        api<ReviewsResponse>(`/users/${o.delegator.id}/reviews`)
+          .then(setReviews)
+          .catch(() => {});
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -84,7 +92,9 @@ export default function TaskOfferDetailPage({ params }: { params: Promise<{ id: 
         {/* Carte détail de l'offre */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-slate-100">
           <div className="flex items-start gap-5">
-            <img src={thumbFor(offer.id)} alt={offer.name} className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />
+            <Image src={thumbFor(offer.id)} alt={offer.name} className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
+            width={64} height={64}
+          />
             <div className="flex-1 space-y-4">
               <h1 className="text-lg font-extrabold text-slate-900">{offer.name}</h1>
               <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">{offer.description}</p>

@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -65,11 +67,12 @@ export default function LoginPage() {
           </p>
 
           <div className="mt-8 flex justify-center lg:justify-start">
-            <img
+            <Image
               src="/images/3d-cloud-login.png"
               alt="Illustration connexion TaskD"
               className="w-72 sm:w-80 h-auto object-contain"
-            />
+            width={320} height={320}
+          />
           </div>
         </div>
 

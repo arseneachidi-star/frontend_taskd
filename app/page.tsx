@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, ShieldCheck, Zap, Award } from 'lucide-react';
 import { PublicNavbar } from '@/components/PublicNavbar';
@@ -12,11 +13,12 @@ export default function HomePage() {
         {/* Hero Section (index.jpg) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
           <div className="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[430px] flex items-center">
-            <img
+            <Image
               src="/images/hero-woman.jpg"
               alt="Professionnelle travaillant sur ordinateur portable"
               className="absolute inset-0 w-full h-full object-cover opacity-65"
-            />
+            fill sizes="100vw"
+          />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/55 to-transparent" />
 
             <div className="relative z-10 max-w-xl px-8 sm:px-14 py-14 text-white">
@@ -105,11 +107,12 @@ export default function HomePage() {
 
             <div className="flex justify-center">
               <div className="w-full max-w-md rounded-2xl bg-slate-50 p-6 flex items-center justify-center">
-                <img
+                <Image
                   src="/images/3d-yellow-chair.png"
                   alt="Illustration 3D collaboration TaskD"
                   className="w-full h-auto object-contain max-h-96"
-                />
+            width={800} height={384}
+          />
               </div>
             </div>
           </div>
@@ -118,11 +121,12 @@ export default function HomePage() {
         {/* Bannière intermédiaire sombre */}
         <section id="benefices" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="relative rounded-2xl overflow-hidden bg-[#030A1C] px-8 sm:px-14 py-14 text-white">
-            <img
+            <Image
               src="/images/banner-laptop.jpg"
               alt="Espace de travail numérique"
               className="absolute inset-0 w-full h-full object-cover opacity-35"
-            />
+            fill sizes="100vw"
+          />
             <div className="relative z-10 max-w-lg">
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug">
                 Donnez des tâches et gagnez en temps et en productivité
@@ -141,11 +145,12 @@ export default function HomePage() {
         <section id="fonctionnement" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="rounded-2xl overflow-hidden shadow-md">
-              <img
+              <Image
                 src="/images/happy-freelancer.jpg"
                 alt="Collaborateur heureux sur TaskD"
                 className="w-full h-80 sm:h-96 object-cover"
-              />
+            width={800} height={384}
+          />
             </div>
 
             <div>
@@ -215,11 +220,12 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-xs flex items-center gap-5">
-              <img
+              <Image
                 src="/images/testimonial-marc.jpg"
                 alt="Marc Tayson"
                 className="w-24 h-24 rounded-xl object-cover shrink-0 bg-slate-100"
-              />
+            width={96} height={96}
+          />
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Marc Tayson</h3>
                 <p className="text-xs text-slate-500 mb-3">Ingénieur en informatique</p>
@@ -230,11 +236,12 @@ export default function HomePage() {
             </div>
 
             <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-xs flex items-center gap-5">
-              <img
+              <Image
                 src="/images/testimonial-ella.jpg"
                 alt="Ella TOKO"
                 className="w-24 h-24 rounded-xl object-cover shrink-0 bg-sky-100"
-              />
+            width={96} height={96}
+          />
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Ella TOKO</h3>
                 <p className="text-xs text-slate-500 mb-3">Gestionnaire d&apos;entreprises</p>

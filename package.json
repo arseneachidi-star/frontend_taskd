@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
@@ -18,19 +20,19 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "3.2.7",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.3.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^3.1.4"
   },
   "packageManager": "pnpm@12.14.0",
-  "pnpm": {
-    "allowBuilds": {
-      "esbuild": true
-    }
-  }
+  "pnpm": {}
 }

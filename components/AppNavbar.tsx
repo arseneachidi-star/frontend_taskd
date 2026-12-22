@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { MessageSquare, Bell, User, LogOut } from 'lucide-react';
@@ -17,34 +18,70 @@ interface AppNavbarProps {
 
 const MODE_KEY = 'taskd_mode';
 
+// Lecture du mode enregistré dans le navigateur
+const getStoredMode = (): Mode => {
+  try {
+    return (localStorage.getItem(MODE_KEY) as Mode | null) ?? 'delegator';
+  } catch {
+    return 'delegator';
+  }
+};
+
+// Valeur utilisée pendant le rendu côté serveur
+const getServerMode = (): Mode => 'delegator';
+
+// Écoute les changements du stockage
+const subscribeToMode = (callback: () => void) => {
+  window.addEventListener('storage', callback);
+
+  return () => {
+    window.removeEventListener('storage', callback);
+  };
+};
+
 export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useCurrentUser(); // redirige vers /login si non connecté
-  const [storedMode, setStoredMode] = useState<Mode>('delegator');
+  const { user } = useCurrentUser();
+  const storedMode = useSyncExternalStore(
+    subscribeToMode,
+    getStoredMode,
+    getServerMode
+  );
+
   const [unreadNotif, setUnreadNotif] = useState(0);
   const [unreadMsg, setUnreadMsg] = useState(0);
-  const [confirmLogout, setConfirmLogout] = useState(false); // fenêtre « Êtes-vous sûr ? »
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
-  // On mémorise l'espace visité pour les pages communes (suivi, historique, messages...)
+  // On mémorise l'espace visité pour les pages communes
   useEffect(() => {
+    if (!modeProp) return;
+
     try {
-      if (modeProp) localStorage.setItem(MODE_KEY, modeProp);
-      else setStoredMode((localStorage.getItem(MODE_KEY) as Mode | null) ?? 'delegator');
+      localStorage.setItem(MODE_KEY, modeProp);
     } catch {
-      /* stockage indisponible : on garde la valeur par défaut */
+      /* stockage indisponible */
     }
   }, [modeProp]);
 
-  // Pastilles : nombre de notifications et de messages non lus (actualisé toutes les 30 s)
+  // Pastilles : nombre de notifications et de messages non lus
   useEffect(() => {
     if (!user) return;
+
     const load = () => {
-      api<{ count: number }>('/notifications/unread-count').then((r) => setUnreadNotif(r.count)).catch(() => {});
-      api<{ count: number }>('/messages/unread-count').then((r) => setUnreadMsg(r.count)).catch(() => {});
+      api<{ count: number }>('/notifications/unread-count')
+        .then((r) => setUnreadNotif(r.count))
+        .catch(() => {});
+
+      api<{ count: number }>('/messages/unread-count')
+        .then((r) => setUnreadMsg(r.count))
+        .catch(() => {});
     };
+
     load();
+
     const timer = setInterval(load, 30000);
+
     return () => clearInterval(timer);
   }, [user]);
 
@@ -52,6 +89,7 @@ export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
   const isDelegator = !!user?.roles.includes('DELEGATOR');
   const isCollaborator = !!user?.roles.includes('COLLABORATOR');
   const hasBoth = isDelegator && isCollaborator;
+
   const mode: Mode = !user
     ? (modeProp ?? storedMode)
     : hasBoth
@@ -85,18 +123,22 @@ export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         <div className="flex items-center gap-10">
           <Logo variant="blue" />
+
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
             {navItems.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href === '/offers' && pathname.startsWith('/offers')) ||
                 (item.href === '/tasks' && pathname.startsWith('/tasks'));
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={`transition-colors ${
-                    isActive ? 'text-[#0091EA] font-semibold' : 'text-slate-700 hover:text-[#0091EA]'
+                    isActive
+                      ? 'text-[#0091EA] font-semibold'
+                      : 'text-slate-700 hover:text-[#0091EA]'
                   }`}
                 >
                   {item.label}
@@ -107,11 +149,16 @@ export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Bascule d'espace (compte à deux rôles) : l'espace actif est mis en avant, l'autre est en retrait et se rejoint en un clic */}
+          {/* Bascule d'espace pour les comptes à deux rôles */}
           {hasBoth && (
-            <div className="hidden sm:flex items-center rounded-full bg-slate-100 p-1 text-xs font-semibold" role="group" aria-label="Changer d'espace">
+            <div
+              className="hidden sm:flex items-center rounded-full bg-slate-100 p-1 text-xs font-semibold"
+              role="group"
+              aria-label="Changer d'espace"
+            >
               {(['delegator', 'collaborator'] as Mode[]).map((m) => {
                 const active = mode === m;
+
                 return (
                   <Link
                     key={m}
@@ -136,18 +183,23 @@ export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
             className="relative p-2 text-slate-700 hover:text-[#0091EA] transition-colors"
           >
             <MessageSquare className="w-5 h-5" />
-            {unreadMsg > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0091EA]" />}
+            {unreadMsg > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0091EA]" />
+            )}
           </Link>
+
           <Link
             href="/notifications"
             aria-label="Notifications"
             className="relative p-2 text-slate-700 hover:text-[#0091EA] transition-colors"
           >
             <Bell className="w-5 h-5" />
-            {unreadNotif > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500" />}
+            {unreadNotif > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500" />
+            )}
           </Link>
 
-          {/* Profil : réservé aux collaborateurs (profils métier et CV) */}
+          {/* Profil : réservé aux collaborateurs */}
           {isCollaborator ? (
             <Link
               href="/profile"
@@ -173,17 +225,33 @@ export function AppNavbar({ mode: modeProp }: AppNavbarProps) {
           </button>
         </div>
       </div>
+
       {/* Confirmation de déconnexion */}
       {confirmLogout && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm space-y-4 text-center">
-            <h3 className="text-base font-extrabold text-slate-900">Se déconnecter ?</h3>
-            <p className="text-xs text-slate-500">Êtes-vous sûr de vouloir quitter votre session ?</p>
+            <h3 className="text-base font-extrabold text-slate-900">
+              Se déconnecter ?
+            </h3>
+
+            <p className="text-xs text-slate-500">
+              Êtes-vous sûr de vouloir quitter votre session ?
+            </p>
+
             <div className="flex justify-center gap-3">
-              <button type="button" onClick={() => setConfirmLogout(false)} className="px-6 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                className="px-6 py-2 rounded-lg border border-slate-200 text-xs font-semibold cursor-pointer"
+              >
                 Annuler
               </button>
-              <button type="button" onClick={handleLogout} className="px-6 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-6 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+              >
                 Se déconnecter
               </button>
             </div>

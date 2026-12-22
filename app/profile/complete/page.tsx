@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -56,7 +58,9 @@ export default function CompleteProfilePage() {
             Completer votre profil vous permettra de vous positionner auprès d&apos;un délégueur de tâche
           </p>
           <div className="mt-8 flex justify-center lg:justify-start">
-            <img src="/images/3d-profile-cards.png" alt="Illustration profils métiers" className="w-72 sm:w-80 h-auto object-contain" />
+            <Image src="/images/3d-profile-cards.png" alt="Illustration profils métiers" className="w-72 sm:w-80 h-auto object-contain"
+            width={320} height={320}
+          />
           </div>
         </div>
 

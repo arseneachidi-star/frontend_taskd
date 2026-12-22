@@ -1,3 +1,4 @@
+
 'use client';
 
 // Utilisateur connecté : lecture (avec cache), redirection si non connecté, déconnexion
@@ -24,19 +25,31 @@ let cache: { token: string; promise: Promise<MeDto> } | null = null;
 
 export function fetchMe(): Promise<MeDto> {
   const token = getToken();
-  if (!token) return Promise.reject(new Error('Non connecté'));
-  if (cache && cache.token === token) return cache.promise;
+
+  if (!token) {
+    return Promise.reject(new Error('Non connecté'));
+  }
+
+  if (cache && cache.token === token) {
+    return cache.promise;
+  }
+
   const promise = api<MeDto>('/auth/me');
   cache = { token, promise };
+
   // Si l'appel échoue, on vide le cache pour pouvoir réessayer
   promise.catch(() => {
-    if (cache?.promise === promise) cache = null;
+    if (cache?.promise === promise) {
+      cache = null;
+    }
   });
+
   return promise;
 }
 
 // Page d'accueil selon les rôles : collaborateur -> tâches, sinon -> mes offres
-export const homeFor = (roles: Role[]): string => (roles.includes('COLLABORATOR') ? '/tasks' : '/offers');
+export const homeFor = (roles: Role[]): string =>
+  roles.includes('COLLABORATOR') ? '/tasks' : '/offers';
 
 // Hook : renvoie l'utilisateur connecté ; redirige vers /login s'il ne l'est pas
 export function useCurrentUser(redirect = true) {
@@ -46,19 +59,44 @@ export function useCurrentUser(redirect = true) {
 
   useEffect(() => {
     let alive = true;
+
     if (!getToken()) {
-      if (redirect) router.replace('/login');
-      setLoading(false);
-      return;
+      if (redirect) {
+        router.replace('/login');
+      }
+
+      // Mise à jour asynchrone pour éviter un setState direct dans l'effet
+      Promise.resolve().then(() => {
+        if (alive) {
+          setLoading(false);
+        }
+      });
+
+      return () => {
+        alive = false;
+      };
     }
+
     fetchMe()
-      .then((u) => alive && setUser(u))
+      .then((u) => {
+        if (alive) {
+          setUser(u);
+        }
+      })
       .catch(() => {
         clearToken();
         cache = null;
-        if (redirect) router.replace('/login');
+
+        if (redirect) {
+          router.replace('/login');
+        }
       })
-      .finally(() => alive && setLoading(false));
+      .finally(() => {
+        if (alive) {
+          setLoading(false);
+        }
+      });
+
     return () => {
       alive = false;
     };
@@ -74,6 +112,7 @@ export async function logout(): Promise<void> {
   } catch {
     // Même si le back est injoignable, on se déconnecte localement
   }
+
   clearToken();
   cache = null;
 }

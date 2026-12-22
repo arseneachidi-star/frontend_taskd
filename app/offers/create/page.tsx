@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppNavbar } from '@/components/AppNavbar';
@@ -107,11 +109,12 @@ export default function CreateOfferPage() {
           </form>
 
           <div className="flex justify-center">
-            <img
+            <Image
               src="/images/3d-desk-offer.jpg"
               alt="Illustration création d'offre"
               className="w-full max-w-md h-auto object-contain"
-            />
+            width={600} height={400}
+          />
           </div>
         </div>
       </main>

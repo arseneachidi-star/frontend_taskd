@@ -1,3 +1,5 @@
+
+import Image from 'next/image';
 import Link from 'next/link';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { Footer } from '@/components/Footer';
@@ -11,6 +13,7 @@ export default function DelegateLandingPage() {
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
           Déléguez vos tâches, restez productif
         </h1>
+
         <p className="text-sm text-slate-500 mt-3 max-w-md mx-auto leading-relaxed">
           Publiez votre offre en quelques minutes, découpez-la en tâches précises et sélectionnez les meilleurs talents évalués.
         </p>
@@ -25,9 +28,11 @@ export default function DelegateLandingPage() {
         </div>
 
         <div className="mt-10 flex justify-center">
-          <img
+          <Image
             src="/images/3d-delegate-hero.png"
             alt="Illustration délégation de tâches TaskD"
+            width={600}
+            height={400}
             className="w-full max-w-lg h-auto object-contain"
           />
         </div>

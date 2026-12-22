@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, PlusCircle, UploadCloud, X } from 'lucide-react';
@@ -197,7 +199,9 @@ export default function TaskWizardPage({ params }: { params: Promise<{ id: strin
         {step === 1 && (
           <div className="bg-white rounded-2xl shadow-xs border border-slate-100 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div className="rounded-xl overflow-hidden bg-[#0091EA]">
-              <img src="/images/step1-colleagues.jpg" alt="Collaborateurs TaskD" className="w-full h-96 object-cover" />
+              <Image src="/images/step1-colleagues.jpg" alt="Collaborateurs TaskD" className="w-full h-96 object-cover"
+            width={800} height={384}
+          />
             </div>
             <div className="space-y-5">
               <div>
@@ -259,7 +263,9 @@ export default function TaskWizardPage({ params }: { params: Promise<{ id: strin
         {step === 3 && (
           <div className="bg-white rounded-2xl shadow-xs border border-slate-100 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div className="rounded-xl overflow-hidden bg-[#0091EA]">
-              <img src="/images/step3-woman.jpg" alt="Compétences recherchées" className="w-full h-96 object-cover" />
+              <Image src="/images/step3-woman.jpg" alt="Compétences recherchées" className="w-full h-96 object-cover"
+            width={800} height={384}
+          />
             </div>
             <div className="space-y-5">
               <div>

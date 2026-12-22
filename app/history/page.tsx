@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,16 +16,35 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Charger les transactions de la page demandée.
   useEffect(() => {
-    setLoading(true);
+    let alive = true;
+
     api<Paginated<PaymentRow>>(`/payments/mine?page=${page}`)
       .then((r) => {
+        if (!alive) return;
+
         setRows((prev) => (page === 1 ? r.data : [...prev, ...r.data]));
         setTotalPages(r.meta.totalPages);
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (alive) setError(e.message);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
   }, [page]);
+
+  // Charger la page suivante et afficher l'état de chargement.
+  const loadMore = () => {
+    setLoading(true);
+    setError('');
+    setPage((p) => p + 1);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
@@ -77,7 +97,7 @@ export default function HistoryPage() {
 
         {!loading && page < totalPages && (
           <div className="text-center mt-8">
-            <button type="button" onClick={() => setPage((p) => p + 1)} className="text-xs font-bold text-slate-800 underline hover:text-[#0091EA] cursor-pointer">
+            <button type="button" onClick={loadMore} className="text-xs font-bold text-slate-800 underline hover:text-[#0091EA] cursor-pointer">
               Voir plus ...
             </button>
           </div>
